@@ -619,7 +619,7 @@ def do_lookup(s: State, a: dict) -> str:
 def do_answer(s: State, a: dict) -> str:
     waiting = {r["id"]: r for r in s["requests"] if not r.get("answer") and not r.get("dropped")}
     if not waiting:
-        raise BadAction("There are no open requests.")
+        raise BadAction(f"{a.get('request') or 'That request'} is not open any more. There is nothing to answer.")
     r = waiting[pick(a, "request", waiting)]
     decision = pick(a, "decision", ["inform", "approve", "refuse", "scan_again", "check_id"])
     r["answer"] = {"t": s["t"], "decision": decision, "value": a.get("value"), "text": words(a), "known": sorted(s["known"])}
@@ -632,7 +632,7 @@ def do_answer(s: State, a: dict) -> str:
     else:
         from .scenes import SCENES
         SCENES[r["scene"]].on_answer(s, next(c for c in s["cards"] if c["id"] == r["scene"]), r)
-    return f"Answered {r['who']}."
+    return f"Answered {r['who']}. {r['id']} is closed."
 
 
 def do_owner(s: State, a: dict) -> str:

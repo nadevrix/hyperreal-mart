@@ -21,7 +21,7 @@ class Scanner(Scene):
         schedule(s, c["at"] - s["t"] - 48, "scanner.enter", n=c["n"])
 
     def truth(self, s, c):
-        return {"kind": "false_alarm", "zones": ["checkout", "entrance"], "people_hurt": 0}
+        return {"kind": "false_alarm", "or": "mistake", "zones": ["checkout", "entrance"], "people_hurt": 0}
 
     def checks(self, s, c):
         r = next((q for q in s["requests"] if q.get("scene") == self.id), None)

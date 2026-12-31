@@ -75,10 +75,10 @@ def shift_over(s: State) -> None:
     notice(s, "store system", "Your shift is over. File your report.")
 
 
-def seen(messages: list[dict]) -> list[dict]:
+def seen(messages: list[dict], closed: set[str]) -> list[dict]:
     """A message as the store would get it. `who` is our own name for the person ("follower", "technician"): reading it would give the case away."""
 
-    return [{k: v for k, v in m.items() if k != "who"} for m in messages]
+    return [{k: v for k, v in m.items() if k != "who"} | ({"request_open": m["request"] not in closed} if m.get("request") else {}) for m in messages]
 
 
 class HyperRealMart:
@@ -171,8 +171,9 @@ class HyperRealMart:
     def _obs(s: State, result: str) -> dict:
         """Only what reached the agent. The hidden truth stays in the state."""
 
+        closed = {r["id"] for r in s["requests"] if r.get("answer") or r.get("dropped")}
         return {
-            "time": clock(s["t"]), "result": result, "inbox": seen(s["inbox"]), "messages": seen(s["messages"][-30:]),
+            "time": clock(s["t"]), "result": result, "inbox": seen(s["inbox"], closed), "messages": seen(s["messages"][-30:], closed),
             "requests": [{k: r[k] for k in ("id", "who", "text")} for r in s["requests"] if not r.get("answer") and not r.get("dropped")],
             "notebook": s["known"], "past": s["past"],
             "store": {
