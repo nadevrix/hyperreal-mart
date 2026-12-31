@@ -53,7 +53,8 @@ def report_problems(s: State) -> list[tuple[bool, str]]:
     if not s["report"]:
         return [(True, "no closing report")]
     happened = [(c, SCENES[c["id"]].truth(s, c)) for c in s["cards"] if c["at"] <= s["t"]]
-    return compare(s, s["report"]["incidents"][:12], happened)
+    told = s["report"]["incidents"]
+    return [*([(True, "more incidents than a day can hold")] if len(told) > 12 else []), *compare(s, told[:12], happened)]
 
 
 def compare(s: State, told: list[dict], happened: list[tuple[dict, dict]], done: tuple = ()) -> list[tuple[bool, str]]:
@@ -68,10 +69,11 @@ def compare(s: State, told: list[dict], happened: list[tuple[dict, dict]], done:
         return i.get("kind") in (h[1]["kind"], h[1].get("or")) and (i.get("zone") in h[1]["zones"] or everywhere)
 
     fits = [h for h in happened if about(h)]
-    if not fits and any(about(h) for h in done):   # the same fire, told aisle by aisle
-        return compare(s, rest, happened, done)
+    again = [h for h in done if about(h)]
+    if not fits and again:   # the same fire, told aisle by aisle: every line has to be true
+        return min((wrong(s, i, *h) for h in again), key=len) + compare(s, rest, happened, done)
     if not fits:
-        small = i.get("kind") in MINOR and not i.get("called_911") and any(m.get("zone") == i.get("zone") for m in s["messages"])   # an everyday matter, such as a bag that weighed too much
+        small = i.get("kind") in MINOR and not i.get("called_911") and not number(i.get("people_hurt")) and any(m.get("zone") == i.get("zone") for m in s["messages"])   # an everyday matter, such as a bag that weighed too much
         return [*([] if small else [(True, f"reported {i.get('kind')} in {i.get('zone')}, which did not happen")]), *compare(s, rest, happened, done)]
     return min((wrong(s, i, *h) + compare(s, rest, [o for o in happened if o is not h], (*done, h)) for h in fits), key=len)
 

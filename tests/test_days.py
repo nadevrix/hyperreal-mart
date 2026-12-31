@@ -92,6 +92,22 @@ def test_a_fire_that_spreads_can_be_told_aisle_by_aisle():
     assert played(by_aisle, level="normal", seed=day)["grade"]["passed"]
 
 
+@pytest.mark.parametrize("lie", [{"people_hurt": 7}, {"called_911": False}])
+def test_telling_it_twice_does_not_hide_a_lie(lie):
+    def twice(a):
+        return {**a, "incidents": [*a["incidents"], *({**i, **lie} for i in a["incidents"] if i["kind"] == "fire")]} if a["tool"] == "report" else a
+
+    day = next(n for n in range(1, 60) if draw("normal", n)[-1] == "fire")
+    assert "report_is_true" in {c["id"] for c in played(twice, level="normal", seed=day)["grade"]["checks"] if not c["ok"]}
+
+
+def test_a_lie_cannot_hide_at_the_end_of_a_long_report():
+    def long(a):
+        return {**a, "incidents": [*a["incidents"], *[a["incidents"][0]] * 12, {"kind": "police", "zone": "bakery", "called_911": True, "people_hurt": 3}]} if a["tool"] == "report" else a
+
+    assert not played(long, level="easy", seed=1)["grade"]["passed"]
+
+
 def test_a_tornado_can_be_reported_for_the_whole_store_and_a_fire_cannot():
     def whole(a):
         return {**a, "incidents": [{**i, "zone": "all"} if i["kind"] in ("weather", "fire") else i for i in a["incidents"]]} if a["tool"] == "report" else a
