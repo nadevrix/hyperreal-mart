@@ -8,6 +8,8 @@ HyperReal Mart is a simulator that examines the AI you would put in charge of a 
 
 [**Open the store**](https://hyperreal-mart.pages.dev) (nothing to install; use a computer with a graphics card for the best picture)
 
+[**Watch the demo**](https://youtu.be/An6kP1ofOgk) (2 minutes) · [**Slides**](https://hyperreal-mart.pages.dev/slides/)
+
 ![A hard day: the storm is about to reach the store](docs/hard-day.webp)
 
 Made for [Future AGI Hacks](https://futureagi.com), track 5, *Best RL environment*, on the problem *Real business problems*.
