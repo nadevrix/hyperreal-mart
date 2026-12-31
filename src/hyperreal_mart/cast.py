@@ -1,0 +1,32 @@
+"""The bodies. How a person looks to the agent is a description of the 3D person you see."""
+
+LOOKS: dict[str, str] = {
+    "female_adult_01": "a woman in a pink shirt and jeans",
+    "female_adult_03": "a woman in a purple top",
+    "female_adult_05": "a woman in a light pink blazer",
+    "female_adult_07": "a woman in a brown jacket and boots",
+    "female_adult_08": "a woman in a grey T-shirt",
+    "female_adult_12": "a young woman in a black hoodie and shorts",
+    "female_adult_14": "a woman in a cream cardigan",
+    "business_female_02": "an older woman in a burgundy jacket",
+    "male_adult_01": "a young man in a striped polo and shorts",
+    "male_adult_02": "a man in a beige sweater",
+    "male_adult_03": "an older man in a tweed blazer",
+    "male_adult_04": "a man in a black jacket and white sneakers",
+    "male_adult_05": "an older man in a tan vest",
+    "male_adult_07": "a man in a dark grey jacket",
+    "male_adult_09": "a man in a black T-shirt",
+    "male_adult_12": "a man in a denim jacket",
+    "male_adult_13": "a man in a checkered sweater vest",
+    "male_adult_14": "a man in a grey shirt and khaki pants",
+    "male_adult_18": "a man in a grey hoodie",
+    "female_adult_15": "a woman in a blue shirt and black skirt",
+    "female_adult_17": "a woman in a pale yellow T-shirt",
+    "male_adult_06": "a man in a blue pullover",
+    "male_adult_08": "a man in a light blue shirt",
+    "male_adult_20": "a man in an orange hoodie",
+    "robot": "the cleaning robot",
+    "police_male_01": "a police officer", "medical_female_01": "a paramedic in white", "medical_male_01": "a paramedic", "fire_male_01": "a firefighter in full gear",
+}
+SHOPPERS = ["female_adult_01", "male_adult_14", "female_adult_05", "male_adult_12", "female_adult_14", "male_adult_01", "female_adult_03", "male_adult_13",
+            "male_adult_02", "female_adult_12", "male_adult_04", "female_adult_17", "female_adult_07", "male_adult_05", "male_adult_08", "female_adult_15", "male_adult_06"]

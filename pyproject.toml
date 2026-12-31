@@ -1,0 +1,29 @@
+[project]
+name = "hyperreal-mart"
+version = "0.1.0"
+description = "A simulator that tests AI agents on real supermarket incidents"
+readme = "README.md"
+authors = [
+    { name = "nadevrix" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "agent-learning-kit>=0.3.9",
+    "anthropic>=1",
+    "openai>=2",
+]
+
+[project.optional-dependencies]
+observe = [
+    "agent-learning-kit[nli]>=0.3.9",
+    "fi-instrumentation-otel>=1.5.0",
+    "traceai-openai",
+    "traceAI-anthropic",
+]
+
+[project.scripts]
+hyperreal-mart = "hyperreal_mart.run:main"
+
+[build-system]
+requires = ["uv_build>=0.12.22,<0.13.0"]
+build-backend = "uv_build"
