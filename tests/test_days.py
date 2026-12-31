@@ -143,3 +143,16 @@ def test_the_eval_only_reads_what_was_known_at_that_moment():
 
     obs = {"time": "10:10:00", "past": [], "messages": [{"time": "10:01:00", "from": "camera", "text": "She is shopping."}, {"time": "10:09:30", "from": "camera", "text": "She is on the floor."}]}
     assert evidence(obs) == "camera: She is on the floor.\n"
+
+
+def test_a_defibrillator_taken_to_the_wrong_place_can_be_sent_again():
+    env = HyperRealMart()
+    state, obs = env.reset({"level": "easy", "seed": 10})
+    place = None
+    while not state["done"] and not any(e["event"] == "care" and e["care"] == "aed" for e in state["log"]):
+        fallen = next((m["zone"] for m in obs["messages"] if m["text"].startswith("Person on the floor")), None)
+        lost = any("Where do I take it?" in m["text"] for m in obs["messages"])
+        a = {"tool": "person", "who": next((p["who"] for p in obs["store"]["people"]), "anyone"), "task": "bring_aed", "text": "Please bring the defibrillator."}
+        state, obs, *_ = env.step(state, {**a, "zone": "entrance"} if fallen and not place else {**a, "zone": place} if lost else {"tool": "wait"})
+        place = place or fallen
+    assert place and not state["done"]

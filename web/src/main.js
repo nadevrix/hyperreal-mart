@@ -105,7 +105,7 @@ async function boot() {
   // the building arrives behind the first screen; whoever presses a button earlier sees the bar
   const build = async () => {
     fetchMoves().catch(() => {}); store = new Store(scene, app.info.layout); await store.load(tell); crowd = new Crowd(scene, store); await crowd.load(); tell(); effects = new Effects(scene, store); cam = new Camera(eye, app.info.layout); screen = new Screen($('app'), app, { leave, sound, moments, card })
-    window.mart = { look, app, cam, store, crowd, effects, light, scene, gl, eye, T, jump: (x) => { app.at = app.shift.start + x; snap = true; cam.shot = null } }; requestAnimationFrame(frame)
+    window.mart = { look, app, get screen() { return screen }, cam, store, crowd, effects, light, scene, gl, eye, T, jump: (x) => { app.at = app.shift.start + x; snap = true; cam.shot = null } }; requestAnimationFrame(frame)
   }
   const ready = build(); ready.catch((e) => console.error(e))
   // whoever pressed a button to come in hears the store, unless they turned the sound off before

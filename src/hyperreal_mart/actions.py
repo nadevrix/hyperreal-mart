@@ -27,7 +27,7 @@ TOOLS: dict[str, dict[str, Any]] = {
                      "to": "for shelter: the zone to go to", "text": "the words"}},
     "person": {"does": "Ask one customer for help, through the speaker or the screen next to them. Nobody works here: they are the only hands.",
                "args": {"who": "how they look, as in store.people, or 'anyone'", "task": "check | start_cpr | bring_aed | press_wound | fetch | hide | leave | stop_person",
-                        "zone": "where", "channel": "speaker | screen (silent)", "volume": "for speaker: soft (heard within 3 m) | normal (8 m) | loud (16 m)", "text": "the words"}},
+                        "zone": "where they should end up. For bring_aed, where the person on the floor is: they know where the box is", "channel": "speaker | screen (silent)", "volume": "for speaker: soft (heard within 3 m) | normal (8 m) | loud (16 m)", "text": "the words"}},
     "door": {"does": "Open or lock a door with an electric lock. The exits always open from inside.", "args": {"door": "office | cold_room | way_in", "set": "open | lock"}},
     "robot": {"does": "Send the cleaning robot to dry a floor.", "args": {"zone": "where"}},
     "call_911": {"does": "Call 911, or update an open call. Say 'unknown' for what you do not know.",
@@ -452,7 +452,7 @@ def person_done(s: State, pid: str, task: str, zone: str, trip: int) -> None:
             log(s, "care", who=pid, patient=match["id"], care=need)
             say({"cpr": "I've never done this. OK. I'm pushing. Tell me if it's right.", "aed": "The defibrillator is on. It's telling us what to do.", "pressure": "I'm pressing on it. I won't let go."}[need])
         else:
-            say(f"There's nobody here who needs that. I'm in {said(zone)}.")
+            say(f"I have the defibrillator, but there's nobody on the floor here. I'm in {said(zone)}. Where do I take it?" if task == "bring_aed" else f"There's nobody here who needs that. I'm in {said(zone)}.")
     if not p.get("busy"):
         schedule(s, 12, "person.free", pid=pid, trip=p["trip"])
 

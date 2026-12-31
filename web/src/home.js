@@ -22,7 +22,7 @@ export class Home {
 
   draw() {
     const cover = this.at === 'cover', m = this.mind; this.box.dataset.at = this.at; this.box.innerHTML = `
-      <header><button class="logo" data-go="cover" aria-label="HyperReal Mart"><img src="/ui/logo.webp" alt="HyperReal Mart" /></button>
+      <header><button class="logo" data-go="cover" aria-label="HyperReal Mart"><img class="mark" src="/ui/mark.svg" alt="" /><img src="/ui/name.svg" alt="HyperReal Mart" /></button>
         <div class="tools"><button class="mine ${m.on ? 'on' : ''}" data-side="ai" aria-label="${m.on ? t('yourAI') : t('connect')}">${m.on ? `<i></i><span>${safe(m.name)}</span>` : `${icon('key')}<span>${t('connect')}</span>`}</button>
         <div class="langs" role="group" aria-label="Language"><button data-lang="en" aria-pressed="${lang.now === 'en'}" ><span class="long">English</span><span class="short">EN</span></button><button data-lang="es" aria-pressed="${lang.now === 'es'}" ><span class="long">Español</span><span class="short">ES</span></button></div></div></header>` + (cover ? `
       <picture><source media="(max-width: 760px)" srcset="/ui/cover-m.webp" /><img class="back" src="/ui/cover.webp" alt="" /></picture><canvas class="watcher" width="900" height="720" aria-hidden="true"></canvas>

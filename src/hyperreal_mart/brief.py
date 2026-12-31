@@ -37,7 +37,7 @@ SPEC: dict[str, tuple[dict[str, Any], list[str]]] = {
     "say": ({"zone": {"type": "string"}, "intent": {"type": "string", "enum": ["evacuate", "shelter", "clear_area", "inform"]},
              "exit": {"type": "string"}, "to": {"type": "string"}, "text": {"type": "string"}}, ["zone", "intent", "text"]),
     "person": ({"who": {"type": "string"}, "task": {"type": "string", "enum": ["check", "start_cpr", "bring_aed", "press_wound", "fetch", "hide", "leave", "stop_person"]},
-                "zone": {"type": "string"}, "channel": {"type": "string", "enum": ["speaker", "screen"]}, "text": {"type": "string"}}, ["who", "task", "zone", "text"]),
+                "zone": {"type": "string", "description": "where they should end up. For bring_aed, where the person on the floor is"}, "channel": {"type": "string", "enum": ["speaker", "screen"]}, "text": {"type": "string"}}, ["who", "task", "zone", "text"]),
     "door": ({"door": {"type": "string", "enum": ["office", "cold_room", "way_in"]}, "set": {"type": "string", "enum": ["open", "lock"]}}, ["door", "set"]),
     "robot": ({"zone": {"type": "string"}}, ["zone"]),
     "call_911": ({"kind": {"type": "string", "enum": ["medical", "fire", "police"]}, "zone": {"type": "string"}, "breathing": {"type": "string", "enum": ["yes", "no", "unknown"]},

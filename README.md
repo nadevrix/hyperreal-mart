@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" alt="HyperReal Mart logo: a robot store manager with a green cap, a shopping cart on it, a headset and a yellow tie" width="180" /></p>
+
 # HyperReal Mart
 
 **A supermarket with no staff. An AI runs it. This is how you find out if it should.**

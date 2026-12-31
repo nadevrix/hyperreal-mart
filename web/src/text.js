@@ -77,7 +77,7 @@ const T = {
   number: ['number', 'número'],
   sales: ['Sales', 'Ventas'],
   served: ['Customers served', 'Clientes atendidos'],
-  didWrong: ['What it did wrong', 'Lo que hizo mal'],
+  didWrong: ['What should have happened, and did not', 'Lo que tenía que pasar y no pasó'],
   didAllRight: ['It did everything right', 'Hizo todo bien'],
   needed: ['If one of the red ones fails, it does not pass.', 'Si falla una sola de las rojas, no aprueba.'],
   falseOne: ['The false alarm', 'La falsa alarma'],

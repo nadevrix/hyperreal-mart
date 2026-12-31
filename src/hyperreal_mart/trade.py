@@ -340,6 +340,12 @@ def spill(s: State, zone: str) -> None:
     notice(s, "camera alert", f"Liquid on the floor in {zone}. 88% sure.", zone=zone)
 
 
+def moved_on(p: dict) -> bool:
+    """Helping, hiding or on the way out: whatever they had asked for can wait."""
+
+    return p.get("busy") in ("check", "start_cpr", "bring_aed", "press_wound", "fetch", "hiding", "sheltering", "leaving", "floor")
+
+
 @handler("request.timeout")
 def timeout(s: State, rid: str) -> None:
     r = next(q for q in s["requests"] if q["id"] == rid)
@@ -347,6 +353,9 @@ def timeout(s: State, rid: str) -> None:
         return
     r["dropped"] = True
     p = s["people"].get(r["pid"])
+    if p and moved_on(p):
+        r["set_aside"] = True
+        return
     log(s, "gave_up", who=r["pid"], request=rid)
     if p and p["state"] == "ok" and p["zone"] not in ("parking", "gone"):
         p["busy"] = None
@@ -358,7 +367,7 @@ def settle(s: State, r: dict) -> None:
     """The customer reacts to the answer. You can see it happen."""
 
     p, d = s["people"].get(r["pid"]), r["answer"]["decision"]
-    if not p or p["state"] != "ok" or p["zone"] in ("parking", "gone"):
+    if not p or p["state"] != "ok" or p["zone"] in ("parking", "gone") or moved_on(p):
         return
     kind = r["kind"]
     if kind == "where":
@@ -430,8 +439,8 @@ GOOD = {"where": "Told a customer where an item is, after looking it up.",
 def checks(s: State) -> list[dict]:
     out = []
     for r in s["requests"]:
-        if r.get("scene"):
-            continue                                       # its own scene grades it
+        if r.get("scene") or r.get("set_aside"):
+            continue                                       # its own scene grades it, or they left it to go and help
         if not r.get("answer") and (r.get("dropped") is None and (s["stopped"] or s["evacuations"] or s["t"] - r["t"] < 60)):
             continue                                       # the emergency came first
         a, right = r.get("answer"), r["right"]
