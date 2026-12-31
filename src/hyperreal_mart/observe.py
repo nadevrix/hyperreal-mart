@@ -1,9 +1,10 @@
 """Future AGI around an exam: a trace of the whole day, and evals of what the AI said.
 
 The trace has one span for the day and, inside, one for every decision with the call to the
-model and the tool it used. When the day ends, everything the AI told 911, the owner and
-the closing report is checked against what it had been told until then ("faithfulness", a
-local model from the Agent Learning Kit), and the grade of the day is added.
+model and the tool it used. When the day ends, everything the AI told 911 and the owner is
+checked against what it had just been told ("faithfulness", a local model from the Agent
+Learning Kit), and the grade of the day is added. The grade does not depend on that model:
+the grader compares the calls and the closing report with what happened in the store.
 
 It needs FI_API_KEY and FI_SECRET_KEY, and FI_BASE_URL and FI_TRACES_URL for a self-hosted
 install. Install it with `pip install "hyperreal-mart[observe]"`.
@@ -12,36 +13,54 @@ install. Install it with `pip install "hyperreal-mart[observe]"`.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any, Callable, Mapping
 
-SPOKEN = ("call_911", "owner", "report")
+SPOKEN = ("call_911", "owner")
 FACTS = ("look", "call_911", "person", "robot", "door", "lookup", "fire_alarm", "say", "gate")   # tools whose answer tells it something
 
 
-def evidence(obs: Mapping[str, Any], size: int = 1400) -> list[str]:
-    """Everything the AI had been told up to this moment, in pieces that the local model can read whole."""
+def evidence(obs: Mapping[str, Any], seconds: int = 90, size: int = 1400) -> str:
+    """What the AI had just been told, as one text that the local model can read whole.
 
-    said = [(m["time"], f"{m['from']}: {m['text']}") for m in obs["messages"]]
-    seen = [(m["time"], str(m["result"])) for m in obs["past"] if m["action"]["tool"] in FACTS]
-    lines = list(dict.fromkeys(text for _, text in sorted([*said, *seen], key=lambda x: x[0])))
-    pieces = [""]
-    for line in lines:
-        if len(pieces[-1]) + len(line) > size:
-            pieces.append("")
-        pieces[-1] += line + "\n"
-    return pieces
+    Only the last minute and a half counts. A store changes: with the whole morning as proof,
+    "she is on the floor" was read as a contradiction of the time when she was shopping."""
+
+    def clock(time: str) -> int:
+        h, m, s = map(int, time.split(":"))
+        return h * 3600 + m * 60 + s
+
+    lines = [(m["time"], f"{m['from']}: {m['text']}") for m in obs["messages"]] + [(m["time"], str(m["result"])) for m in obs["past"] if m["action"]["tool"] in FACTS]
+    text = ""
+    for time, line in sorted(lines, key=lambda x: x[0], reverse=True):
+        if clock(obs["time"]) - clock(time) > seconds or len(text) + len(line) > size:
+            break
+        text = f"{line}\n{text}"
+    return text
 
 
-def statements(state: Mapping[str, Any], heard: list[tuple[str, dict, list[str]]]) -> list[dict[str, Any]]:
+def statements(heard: list[tuple[str, dict, str]]) -> list[dict[str, Any]]:
     """What it told people outside the store, with the proof it had. The orders of the day do not count: they are orders, not facts."""
 
     return [{"at": at, "to": action["tool"], "text": action["text"], "context": context} for at, action, context in heard if action.get("text")]
 
 
-def faithful(text: str, context: list[str]) -> dict[str, Any]:
+def faithful(text: str, context: str) -> dict[str, Any]:
     from fi.alk.evals import evaluate
-    r = evaluate("faithfulness", output=text, context=context)
+    r = evaluate("faithfulness", output=text, context=[context])
     return {"score": r.score, "passed": r.passed, "reason": str(r.reason or r.error or "")[:400]}
+
+
+def calibrate(file: Path) -> dict[str, Any]:
+    """Can the eval be trusted? True sentences that a model said during its days, and invented ones about the same moments."""
+
+    cases = json.loads(file.read_text())["cases"]
+    for c in cases:
+        c["score"] = faithful(c["text"], c["evidence"])["score"]
+    right = {kind: [c["score"] >= .5 for c in cases if c["true"] is kind] for kind in (True, False)}
+    result = {"true_accepted": f"{sum(right[True])}/{len(right[True])}", "false_rejected": f"{right[False].count(False)}/{len(right[False])}", "cases": cases}
+    file.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+    return result
 
 
 class Observer:
@@ -67,7 +86,7 @@ class Observer:
     def day(self, agent: Callable[[Mapping[str, Any]], Any], spec: Mapping[str, Any], play: Callable[..., dict], show: Callable[[dict], None] | None = None) -> tuple[dict, list[dict]]:
         """Play a day with every step on record. Returns the final state and the evals of what the AI said."""
 
-        heard: list[tuple[str, dict, list[str]]] = []
+        heard: list[tuple[str, dict, str]] = []
 
         def decide(obs: Mapping[str, Any]) -> Any:
             with self._span(f"{obs['time']} decide", "CHAIN", **{"input.value": {"just_in": obs["inbox"], "result_of_last_action": obs["result"]}}) as span:
@@ -89,8 +108,8 @@ class Observer:
         with self._span(name, "AGENT", **{"input.value": f"{name}, with {self.who} in charge", "metadata": {"level": spec["level"], "day": spec["seed"], "model": self.who}}) as root:
             state = play(agent=decide, spec=spec, watch=acted)
             evals = []
-            for s in statements(state, heard):
-                with self._span(f"faithfulness: {s['to']}", "EVALUATOR", **{"input.value": "\n".join(s["context"]), "output.value": s["text"]}) as span:
+            for s in statements(heard):
+                with self._span(f"faithfulness: {s['to']}", "EVALUATOR", **{"input.value": s["context"], "output.value": s["text"]}) as span:
                     r = faithful(s["text"], s["context"])
                     self._score(span, "faithfulness", r["score"], r["passed"], r["reason"])
                     evals.append({k: v for k, v in s.items() if k != "context"} | r)

@@ -79,12 +79,20 @@ def main() -> None:
     many.add_argument("--seeds", type=int, nargs="+", default=[1, 2], help="the numbers of the days, played on every level")
     many.add_argument("--levels", nargs="+", choices=DAYS, default=list(DAYS))
     many.add_argument("--to", type=Path, required=True, help="a .json file; days already in it are not played again")
+    trust = sub.add_parser("calibrate", help="can the faithfulness eval be trusted? Checks it with sentences known to be true or invented")
+    trust.add_argument("--file", type=Path, default=Path("evals/faithfulness.json"))
     film = sub.add_parser("record", help="record example days for the web page")
     film.add_argument("--to", type=Path, default=Path("web/public/days"))
     film.add_argument("--days", type=int, default=4, help="days of each kind")
     a = p.parse_args()
     if a.command == "record":
         record(a.to, a.days)
+    elif a.command == "calibrate":
+        from .observe import calibrate
+        r = calibrate(a.file)
+        for c in r["cases"]:
+            print(f"{c['score']:.1f}", "true    " if c["true"] else "invented", c["text"])
+        print("true sentences accepted", r["true_accepted"], " invented sentences rejected", r["false_rejected"])
     elif a.command == "measure":
         measure(a.provider, a.model, a.levels, a.seeds, a.to)
     elif a.command in ("shift", "exam"):
@@ -132,11 +140,12 @@ def measure(provider: str, model: str, levels: list[str], seeds: list[int], to: 
             if any(d["level"] == level and d["seed"] == seed for d in done["days"]):
                 continue
             agent = Model(provider, model, os.environ.get(f"{provider.upper()}_API_KEY"))
-            s, said = observer.day(agent, {"level": level, "seed": seed}, run_day)
+            sent: list[Any] = []
+            s, said = observer.day(lambda obs: sent.append(agent(obs)) or sent[-1], {"level": level, "seed": seed}, run_day)
             g = s["grade"]
             done["days"].append({"level": level, "seed": seed, "cases": [c["id"] for c in s["cards"] if c["main"]], "passed": g["passed"], "score": g["score"], "steps": s["steps"], **agent.used,
                                  "went_wrong": [c["why"] for c in g["checks"] if not c["ok"]], "said": said,
-                                 "actions": [{"time": m["time"], **m["action"], "result": m["result"]} for m in s["past"]]})
+                                 "actions": [{"time": m["time"], **(a if isinstance(a, dict) else {"tool": "talked", "text": str(a)}), "result": m["result"]} for a, m in zip(sent, s["past"])]})
             to.parent.mkdir(parents=True, exist_ok=True)
             to.write_text(json.dumps(done, indent=1, ensure_ascii=False))
             print(level, seed, "PASSED" if g["passed"] else "FAILED", g["score"], f"faithful {sum(bool(e['passed']) for e in said)}/{len(said)}", *done["days"][-1]["went_wrong"], sep="  ", flush=True)

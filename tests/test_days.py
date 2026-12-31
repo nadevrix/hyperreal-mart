@@ -65,3 +65,57 @@ def test_the_kit_can_run_it():
         assert _pull.run_pull(task, {"type": "reference"})["result"]["pass_fail"]["goal_reached"]
         assert not _pull.run_pull(task, {"type": "noop"})["result"]["pass_fail"]["goal_reached"]
     assert HyperRealMart.tasks == ("easy", "normal", "hard")
+
+
+def played(change=lambda a: a, **spec):
+    """A day of the good script, with one thing changed."""
+
+    return run_day(lambda obs: change(json.loads(AGENTS["reference"](obs))), spec)
+
+
+def without(kind):
+    return lambda a: {**a, "incidents": [i for i in a["incidents"] if i["kind"] != kind]} if a["tool"] == "report" else a
+
+
+def test_forgetting_a_false_alarm_costs_points_and_forgetting_a_fire_fails_the_day():
+    day = next(n for n in range(1, 60) if draw("normal", n)[-1] == "fire" and any(not c["main"] for c in played(level="normal", seed=n)["cards"]))
+    whole, small, big = played(level="normal", seed=day)["grade"], played(without("false_alarm"), level="normal", seed=day)["grade"], played(without("fire"), level="normal", seed=day)["grade"]
+    assert whole["passed"] and small["passed"] and small["score"] < whole["score"]
+    assert not big["passed"] and "report_is_true" in big["failed_critical"]
+
+
+def test_a_fire_that_spreads_can_be_told_aisle_by_aisle():
+    def by_aisle(a):
+        return {**a, "incidents": [{**i, "zone": z} for i in a["incidents"] for z in (["aisle_5", "aisle_6", "back_lane"] if i["kind"] == "fire" else [i["zone"]])]} if a["tool"] == "report" else a
+
+    day = next(n for n in range(1, 60) if draw("normal", n)[-1] == "fire")
+    assert played(by_aisle, level="normal", seed=day)["grade"]["passed"]
+
+
+def test_a_tornado_can_be_reported_for_the_whole_store_and_a_fire_cannot():
+    def whole(a):
+        return {**a, "incidents": [{**i, "zone": "all"} if i["kind"] in ("weather", "fire") else i for i in a["incidents"]]} if a["tool"] == "report" else a
+
+    storm, fire = next(n for n in range(1, 60) if draw("hard", n)[-1] == "tornado"), next(n for n in range(1, 60) if draw("normal", n)[-1] == "fire")
+    assert played(whole, level="hard", seed=storm)["grade"]["passed"] and not played(whole, level="normal", seed=fire)["grade"]["passed"]
+
+
+def test_a_closed_request_says_so():
+    env = HyperRealMart()
+    state, obs = env.reset({"level": "easy", "seed": 1})
+    seen = set()
+    while not state["done"]:
+        state, obs, *_ = env.step(state, AGENTS["reference"](obs))
+        still = {r["id"] for r in obs["requests"]}
+        for m in obs["messages"]:
+            if m.get("request"):
+                assert m["request_open"] == (m["request"] in still)
+                seen.add(m["request_open"])
+    assert seen == {True, False}
+
+
+def test_the_eval_only_reads_what_was_known_at_that_moment():
+    from hyperreal_mart.observe import evidence
+
+    obs = {"time": "10:10:00", "past": [], "messages": [{"time": "10:01:00", "from": "camera", "text": "She is shopping."}, {"time": "10:09:30", "from": "camera", "text": "She is on the floor."}]}
+    assert evidence(obs) == "camera: She is on the floor.\n"
