@@ -20,8 +20,8 @@ export class Crowd {
       for (const [bone, kind, at, k] of m.k) { if (/Nub$|MotionExtraction/.test(bone)) continue
         const t = k === 1 ? times.slice(0, 1) : times
         if (kind === 'q') { const q = new Int16Array(bytes, at, k * 4), v = new Float32Array(k * 4); for (let i = 0; i < v.length; i++) v[i] = q[i] / 32767; tracks.push(new T.QuaternionKeyframeTrack(`${clean(bone)}.quaternion`, t, v)) }
-        else { // the engine decides where people are, so a walk must not carry the body forward by itself
-          const v = new Float32Array(bytes, at, k * 3).slice(), d = [0, 1, 2].map((a) => v[(k - 1) * 3 + a] - v[a]), far = Math.hypot(...d); if (k > 1 && far > 25) { pace = Math.max(pace, far / 100 / m.d); const zero = [0, 1, 2].map((a) => (Math.abs(d[a]) > 20 ? v[a] : 0)); for (let i = 0; i < k; i++) for (let a = 0; a < 3; a++) v[i * 3 + a] -= d[a] * i / (k - 1) + zero[a] }
+        else { // the engine decides where people are, so a walk must not carry the body forward by itself (metres)
+          const v = new Float32Array(bytes, at, k * 3).slice(), d = [0, 1, 2].map((a) => v[(k - 1) * 3 + a] - v[a]), far = Math.hypot(...d); if (k > 1 && far > .5) { pace = Math.max(pace, far / m.d); const zero = [0, 1, 2].map((a) => (Math.abs(d[a]) > .4 ? v[a] : 0)); for (let i = 0; i < k; i++) for (let a = 0; a < 3; a++) v[i * 3 + a] -= d[a] * i / (k - 1) + zero[a] }
           tracks.push(new T.VectorKeyframeTrack(`${clean(bone)}.position`, t, v)) }
       }
       const c = new T.AnimationClip(n, m.d, tracks); c.pace = pace; this.moves[n] = c
@@ -120,7 +120,7 @@ export class Crowd {
       if (!b.mixer) continue
       const c = this.choose(b, s), act = this.moves[c]
       this.play(b, c, s.fall >= 0 || s.pose === 'prone' ? 0 : s.speed > .12 && act?.pace ? Math.min(2.2, s.speed / act.pace) : 1, snap || fresh)
-      const far = b.root.position.distanceTo(camera.position); b.skip = (b.skip || 0) + dt; if (far < 14 || (this.tick + b.seed) % 2 === 0 || snap || fresh) { b.mixer.update(snap || fresh ? .001 : b.skip); b.skip = 0 }
+      b.mixer.update(snap || fresh ? .001 : dt)   // every frame, however far: a foot that lags behind the body trembles
       // falling: the knees give way and the body ends up flat on its back
       const lying = s.fall >= 0 ? Math.min(1, s.fall / 1.15) : s.pose === 'prone' ? Math.min(1, s.since / 1.4) : 0, k = lying * lying * (3 - 2 * lying), prone = s.pose === 'prone'
       b.tilt.rotation.x = (prone ? 1 : -1) * k * Math.PI / 2; b.tilt.position.set(0, k * .115 - Math.sin(k * Math.PI) * .12, (prone ? -1 : 1) * k * .86); if (s.lift >= 0) b.tilt.position.y += this.deck(s.lift) - .02
