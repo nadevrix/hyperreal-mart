@@ -92,10 +92,11 @@ export class Crowd {
 
   kneel(b, s, chest, k, t) { // on both knees, arms straight, over the chest of whoever is on the floor
     const o = b.bones, f = V(Math.sin(b.yaw), 0, Math.cos(b.yaw)), side = V(f.z, 0, -f.x), push = s.pose === 'cpr' ? Math.max(0, Math.sin(t * 11.5)) * .055 : 0
+    // back first: in some of these skeletons the legs hang from the spine, and would be lifted with it
+    const cpr = s.pose === 'cpr'; this.aim(o.Bip01_Spine, o.Bip01_Neck, V(0, 1, 0).addScaledVector(f, cpr ? 1.75 : .95).normalize(), k)
+    if (cpr) this.aim(o.Bip01_Neck, o.Bip01_Head, V(0, .75, 0).addScaledVector(f, 1.3).normalize(), k)   // before the arms: in this skeleton the shoulders hang from the neck
     b.tilt.position.y = -(o.Bip01_Pelvis.getWorldPosition(V()).y - b.tilt.position.y - (.50 - push * .4)) * k; b.root.updateMatrixWorld(true)
     for (const [L, sg] of [['L', 1], ['R', -1]]) { this.aim(o[`Bip01_${L}_Thigh`], o[`Bip01_${L}_Calf`], V(0, -1, 0).addScaledVector(f, .30).addScaledVector(side, sg * .16).normalize(), k); this.aim(o[`Bip01_${L}_Calf`], o[`Bip01_${L}_Foot`], f.clone().multiplyScalar(-1).addScaledVector(V(0, 1, 0), -.03).normalize(), k) }
-    const lean = s.pose === 'cpr' ? 1.75 : 1.35; this.aim(o.Bip01_Spine, o.Bip01_Neck, V(0, 1, 0).addScaledVector(f, lean).normalize(), k)
-    if (s.pose === 'cpr') this.aim(o.Bip01_Neck, o.Bip01_Head, V(0, .75, 0).addScaledVector(f, 1.3).normalize(), k)   // before the arms: in this skeleton the shoulders hang from the neck
     const hit = chest.clone().addScaledVector(f, -.09); hit.y -= push   // the mark is the wrist: the palm goes a little further
     this.arms(b, { L: hit.clone().addScaledVector(side, .03), R: hit.clone().addScaledVector(side, -.03) }, side, k)
   }
@@ -112,7 +113,7 @@ export class Crowd {
       // helpers kneel beside the chest, not on top of the person
       const care = (s.pose === 'cpr' || s.pose === 'kneel') && s.speed < .12 && down.find((d) => d.p !== p && Math.hypot(d.at[0] - s.x, d.at[1] - s.z) < 1.8)
       let chest = null
-      if (care) { const sg = Math.sign(s.x - care.at[0]) || 1, h = this.lie(care.p); const bone = this.on.get(care.p.id)?.bones; chest = bone ? bone.Bip01_Spine2.getWorldPosition(V()).lerp(bone.Bip01_Spine1.getWorldPosition(V()), .55) : V(care.at[0], .20, care.at[1] - h * .34); chest.y += .17; const k = Math.min(1, s.since / .7), back = p.kind === 'responder' && s.x > 0 ? .16 : 0; s.x += (chest.x + sg * .50 - s.x) * k; s.z += (chest.z + (s.pose === 'kneel' ? .20 * h + back : 0) - s.z) * k; s.face = Math.atan2(chest.x - s.x, chest.z - s.z) }
+      if (care) { const sg = Math.sign(s.x - care.at[0]) || 1, h = this.lie(care.p); const bone = this.on.get(care.p.id)?.bones; chest = bone ? bone.Bip01_Spine2.getWorldPosition(V()).lerp(bone.Bip01_Spine1.getWorldPosition(V()), .55) : V(care.at[0], .20, care.at[1] - h * .34); chest.y += .17; const k = Math.min(1, s.since / .7), back = p.kind === 'responder' && s.x > 0 ? .16 : 0; s.x += (chest.x + sg * .50 - s.x) * k; s.z += (chest.z + (s.pose === 'kneel' ? .40 * h + back : 0) - s.z) * k; s.face = Math.atan2(chest.x - s.x, chest.z - s.z) }
       const want = s.lift > 3 && s.speed > .12 ? s.face : s.lift > 3 ? null : s.fall >= 0 ? (this.lie(p) > 0 ? 0 : Math.PI) : s.face
       if (want != null) { const d = Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw)); b.yaw += snap || fresh ? d : d * Math.min(1, dt * (s.speed > .12 ? 8 : 5)) }
       b.root.position.set(s.x, 0, s.z); b.root.rotation.y = b.yaw; s.yaw = b.yaw
