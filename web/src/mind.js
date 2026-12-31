@@ -68,13 +68,15 @@ export class Mind {
       let r; try { r = await fetch(p.url + path, { method: body ? 'POST' : 'GET', headers: { ...(key && { Authorization: 'Bearer ' + key }), ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body), signal: AbortSignal.any([AbortSignal.timeout(120000), ...(stop ? [stop] : [])]) }) } catch (e) { if (stop?.aborted) throw e; throw say(p.id === 'ollama' ? 'noOllama' : 'noReach', p) }
       if (r.ok) return r.json()
       const j = await r.json().catch(() => ({})), e = (Array.isArray(j) ? j[0] : j)?.error || {}, dry = r.status === 402 || /insufficient_quota|billing/.test(e.code || e.type || '')
-      if ((r.status === 429 || r.status >= 500) && !dry && n < 4) { await nap(Math.min(30, +r.headers.get('retry-after') || 1.5 * 2 ** n) * 1000, stop); continue }
+      const day = r.status === 429 && /PerDay/.test(JSON.stringify(j)), said = /retry in ([\d.]+)(m?s)\b/i.exec(e.message || ''), soon = said ? said[1] / (said[2] === 'ms' ? 1000 : 1) + .5 : 0   // Google gives the wait in the text
+      if ((r.status === 429 || r.status >= 500) && !dry && !day && n < 6) { await nap(Math.min(65, +r.headers.get('retry-after') || soon || 1.5 * 2 ** n) * 1000, stop); continue }
+      if (day) throw say('usedUp', p)
       throw await this.#wrong({ status: dry ? 402 : r.status, message: String(e.message || '') }, p, key)
     }
   }
   async #wrong(e, p, key = this.#key) {
     const s = e.status, m = String(e.message || ''); if (e instanceof Trouble || /abort|stopped/i.test(e.name + m) && !s) return e
-    if (s === 401 || (s === 400 && /api.?key/i.test(m))) return say('badKey', p); if (s === 402 || /credit balance|quota/i.test(m)) return say('noCredit', p); if (s === 403) return say('notAllowed', p); if (s === 404) return say('noModel', p, ` (${this.model})`); if (s === 429) return say('tooMany', p); if (!s) return say('noReach', p)
+    if (s === 401 || (s === 400 && /api.?key/i.test(m))) return say('badKey', p); if (s === 429) return say('tooMany', p); if (s === 402 || /credit balance|quota/i.test(m)) return say('noCredit', p); if (s === 403) return say('notAllowed', p); if (s === 404) return say('noModel', p, ` (${this.model})`); if (!s) return say('noReach', p)
     return say('failedWith', p, ` ${s}. ${key ? m.replaceAll(key, '•••') : m}`.slice(0, 260))
   }
 }

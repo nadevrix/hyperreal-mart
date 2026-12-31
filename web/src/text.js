@@ -49,6 +49,7 @@ const T = {
   notAllowed: ['This key has no permission for that at {p}.', 'Esta clave no tiene permiso para eso en {p}.'],
   noModel: ['{p} does not know that model', '{p} no conoce ese modelo'],
   noModels: ['This key cannot use any model at {p}.', 'Esta clave no puede usar ningún modelo en {p}.'],
+  usedUp: ['The free questions that {p} gives this model for today are used up. Stop and choose another model, or go on tomorrow.', 'Las consultas gratis que {p} da a este modelo para hoy se terminaron. Para y elige otro modelo, o sigue mañana.'],
   tooMany: ['{p} says there were too many questions in a row. Wait a minute and try again.', '{p} dice que hubo demasiadas consultas seguidas. Espera un minuto e intenta de nuevo.'],
   noReach: ['Could not reach {p}. Check your connection.', 'No se pudo llegar a {p}. Revisa tu conexión.'],
   noOllama: ['Ollama does not answer. Open it on this computer and try again.', 'Ollama no responde. Ábrelo en esta computadora e intenta de nuevo.'],

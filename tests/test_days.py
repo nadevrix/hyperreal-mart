@@ -101,6 +101,14 @@ def test_telling_it_twice_does_not_hide_a_lie(lie):
     assert "report_is_true" in {c["id"] for c in played(twice, level="normal", seed=day)["grade"]["checks"] if not c["ok"]}
 
 
+@pytest.mark.parametrize("n", [0.5, -1, "several", float("inf"), True, [2]])
+def test_a_count_that_is_not_a_count_is_sent_back(n):
+    env = HyperRealMart()
+    state, obs = env.reset({"level": "easy", "seed": 1})
+    state, obs, *_ = env.step(state, {"tool": "call_911", "kind": "medical", "zone": "aisle_5", "people_hurt": n, "text": "Help"})
+    assert not state["calls"] and "people_hurt" in obs["past"][-1]["result"]
+
+
 def test_a_lie_cannot_hide_at_the_end_of_a_long_report():
     def long(a):
         return {**a, "incidents": [*a["incidents"], *[a["incidents"][0]] * 12, {"kind": "police", "zone": "bakery", "called_911": True, "people_hurt": 3}]} if a["tool"] == "report" else a

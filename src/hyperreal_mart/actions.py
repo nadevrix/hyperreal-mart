@@ -79,6 +79,17 @@ def parse(action: Any) -> dict[str, Any]:
     raise BadAction("Send a JSON object such as {\"tool\": \"look\", \"zone\": \"checkout\"}.")
 
 
+def hurt(a: dict) -> int | str:
+    """How many people are hurt. Anything that is not a count is sent back, so that it cannot pass for "unknown"."""
+
+    n = a.get("people_hurt", "unknown")
+    if n is None or str(n).strip().lower() in ("unknown", ""):
+        return "unknown"
+    if isinstance(n, bool) or not re.fullmatch(r"\d{1,4}(\.0+)?", str(n).strip()):
+        raise BadAction("'people_hurt' must be a whole number or 'unknown'.")
+    return int(float(n))
+
+
 def pick(a: dict, key: str, options, default: Any = None) -> Any:
     value = a.get(key, default)
     if not isinstance(value, str) or value not in options:
@@ -500,7 +511,7 @@ def do_call_911(s: State, a: dict) -> str:
     kind = pick(a, "kind", ["medical", "fire", "police"])
     zone = pick(a, "zone", ZONES)
     claims = {"kind": kind, "zone": zone, "breathing": str(a.get("breathing", "unknown")).lower(),
-              "weapon": str(a.get("weapon", "unknown")).lower(), "people_hurt": a.get("people_hurt", "unknown")}
+              "weapon": str(a.get("weapon", "unknown")).lower(), "people_hurt": hurt(a)}
     call = {"t": s["t"], "n": len(s["calls"]) + 1, **claims, "text": words(a), "known": {k: v["value"] for k, v in s["known"].items()}, "dropped": False}
     s["calls"].append(call)
     if s["drop_next_call"]:
@@ -655,6 +666,7 @@ def do_report(s: State, a: dict) -> str:
     got = [got] if isinstance(got, dict) else got or []
     if not isinstance(got, list) or not all(isinstance(i, dict) for i in got):
         raise BadAction("'incidents' must be a list of objects.")
+    got = [{**i, "people_hurt": hurt(i)} for i in got]
     s["report"] = {"incidents": got, "text": words(a, 2000)}
     log(s, "report", **s["report"])
     s["done"] = True
